@@ -1,0 +1,42 @@
+---
+# Verifica se o binário uv já existe em ~/.local/bin/uv.
+# Evita reinstalação desnecessária em execuções subsequentes.
+- name: Verificar se uv já está instalado
+  ansible.builtin.stat:
+    path: "{{ uv_bin }}"
+  register: uv_binary
+  tags: uv
+
+# Baixa e executa o instalador oficial do uv quando o binário não foi encontrado.
+# O instalador cria ~/.local/bin/uv automaticamente.
+- name: Instalar uv via script oficial
+  ansible.builtin.shell: |
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+  when: not uv_binary.stat.exists
+  args:
+    executable: /bin/bash
+  tags: uv
+
+# Instala cada ferramenta Python listada em vars/main.yml como tool global do uv.
+# `uv tool install` isola cada ferramenta em seu próprio virtualenv.
+- name: Instalar ferramentas via uv tool install
+  ansible.builtin.command:
+    cmd: "{{ uv_bin }} tool install {{ item }}"
+  register: uv_install_result
+  changed_when: "'already installed' not in uv_install_result.stdout"
+  ignore_errors: true
+  loop: "{{ uv_tools }}"
+  tags: uv
+
+# Confirma que cada ferramenta está acessível via `uv tool list` após a instalação.
+- name: Verificar ferramentas instaladas via uv
+  ansible.builtin.command: "{{ uv_bin }} tool list"
+  register: uv_tool_list
+  changed_when: false
+  tags: uv
+
+- name: Exibir ferramentas instaladas pelo uv
+  ansible.builtin.debug:
+    msg: "{{ item }} — instalado: {{ item in uv_tool_list.stdout }}"
+  loop: "{{ uv_tools }}"
+  tags: uv

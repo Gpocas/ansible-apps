@@ -1,0 +1,23 @@
+---
+# Lista de pacotes a instalar via Homebrew (linuxbrew).
+# Adicione ou remova pacotes conforme necessário.
+brew_packages:
+  - gh
+  - eza
+  - ffmpeg
+  - btop
+  - jq
+  - ripgrep
+  - asdf
+  - clipboard
+  - fd
+  - just
+  - zoxide
+  - bat
+  - fzf
+  - git-delta
+  - television
+
+# Caminho de instalação padrão do Linuxbrew
+brew_bin: /home/linuxbrew/.linuxbrew/bin/brew
+brew_prefix: /home/linuxbrew/.linuxbrew

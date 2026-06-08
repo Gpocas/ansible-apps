@@ -1,0 +1,14 @@
+---
+- name: Configurar máquinas Ubuntu
+  hosts: ubuntu
+  become: true
+
+  roles:
+    - role: apt-packages
+      tags: apt
+
+    - role: brew-packages
+      tags: brew
+
+    - role: uv-packages
+      tags: uv

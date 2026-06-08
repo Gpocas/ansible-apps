@@ -1,0 +1,17 @@
+---
+# Lista de pacotes a instalar via apt.
+# Adicione ou remova pacotes conforme necessário.
+apt_packages:
+  - git
+  - curl
+  - wget
+  - build-essential
+  - htop
+  - unzip
+  - gcc
+  - clang
+  - make
+  - net-tools
+  - rsync
+  - liblzma-dev
+  - libpq-dev

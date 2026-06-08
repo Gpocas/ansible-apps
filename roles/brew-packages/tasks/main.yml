@@ -1,0 +1,62 @@
+---
+# Verifica se o binário do Homebrew já existe no caminho padrão do Linuxbrew.
+# O resultado é usado para pular a instalação quando já presente.
+- name: Verificar se Homebrew já está instalado
+  ansible.builtin.stat:
+    path: "{{ brew_bin }}"
+  register: brew_binary
+  tags: brew
+
+# Instala o Homebrew de forma não-interativa quando o binário não foi encontrado.
+# NONINTERACTIVE=1 evita qualquer prompt durante a instalação.
+- name: Instalar Homebrew (linuxbrew)
+  ansible.builtin.shell: |
+    NONINTERACTIVE=1 /bin/bash -c \
+      "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  when: not brew_binary.stat.exists
+  environment:
+    NONINTERACTIVE: "1"
+  ignore_errors: false
+  tags: brew
+
+# Adiciona o diretório bin do Linuxbrew ao PATH global em /etc/environment
+# para que todos os usuários possam executar os binários instalados via brew.
+- name: Garantir que brew está no PATH do sistema (/etc/environment)
+  ansible.builtin.lineinfile:
+    path: /etc/environment
+    regexp: '^PATH='
+    line: 'PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:{{ brew_prefix }}/bin:{{ brew_prefix }}/sbin"'
+    create: true
+    mode: '0644'
+  tags: brew
+
+# Instala cada pacote Homebrew listado em vars/main.yml.
+# O módulo community.general.homebrew garante idempotência
+# e usa o binário correto do Linuxbrew via `path`.
+- name: Instalar pacotes via Homebrew
+  community.general.homebrew:
+    name: "{{ brew_packages }}"
+    state: present
+    path: "{{ brew_prefix }}/bin"
+  become: false
+  environment:
+    PATH: "{{ brew_prefix }}/bin:{{ ansible_env.PATH }}"
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  tags: brew
+
+# Confirma que cada binário instalado está acessível após a instalação.
+- name: Verificar instalação dos pacotes brew
+  ansible.builtin.command: "{{ brew_bin }} list {{ item }}"
+  register: brew_check
+  changed_when: false
+  ignore_errors: true
+  loop: "{{ brew_packages }}"
+  tags: brew
+
+- name: Exibir resultado da verificação brew
+  ansible.builtin.debug:
+    msg: "{{ item.item }} — instalado: {{ item.rc == 0 }}"
+  loop: "{{ brew_check.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  tags: brew

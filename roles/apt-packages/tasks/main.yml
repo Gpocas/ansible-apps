@@ -1,0 +1,33 @@
+---
+# Atualiza o cache do apt antes de instalar qualquer pacote.
+# Equivalente a `apt-get update`.
+- name: Atualizar cache do apt
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  tags: apt
+
+# Instala todos os pacotes definidos em vars/main.yml de uma vez.
+# O módulo apt nativo garante idempotência automaticamente.
+- name: Instalar pacotes via apt
+  ansible.builtin.apt:
+    name: "{{ apt_packages }}"
+    state: present
+  tags: apt
+
+# Verifica se cada pacote foi instalado corretamente
+# consultando o dpkg e exibindo o resultado no log.
+- name: Verificar instalação dos pacotes apt
+  ansible.builtin.command: dpkg -s {{ item }}
+  register: apt_check
+  changed_when: false
+  loop: "{{ apt_packages }}"
+  tags: apt
+
+- name: Exibir resultado da verificação apt
+  ansible.builtin.debug:
+    msg: "{{ item.item }} — instalado: {{ 'Status: install ok' in item.stdout }}"
+  loop: "{{ apt_check.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  tags: apt

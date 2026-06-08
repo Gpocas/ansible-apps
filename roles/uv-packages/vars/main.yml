@@ -1,0 +1,11 @@
+---
+# Lista de ferramentas a instalar via `uv tool install`.
+# Adicione ou remova ferramentas conforme necessário.
+uv_tools:
+  - httpie
+  - dotdrop
+  - babi
+  - mempalace
+
+# Caminho do binário uv após instalação
+uv_bin: "{{ ansible_env.HOME }}/.local/bin/uv"
